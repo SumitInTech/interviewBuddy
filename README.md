@@ -2,7 +2,6 @@
 
 A full-stack interview marketplace where engineers can book mock sessions with experienced interviewers, get AI-generated questions, and receive instant feedback.
 
-![InterviewBuddy Banner](https://github.com/user-attachments/assets/f79664d4-7d61-4067-8c7e-938990d54ca9)
 
 ---
 
