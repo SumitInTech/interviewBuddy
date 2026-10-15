@@ -1,27 +1,22 @@
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
+import "@fontsource/lora/latin-400.css";
+import "@fontsource/lora/latin-500.css";
+import "@fontsource/lora/latin-400-italic.css";
+import "@fontsource/lora/latin-500-italic.css";
+import "@fontsource/dm-sans/latin-300.css";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-500.css";
+import "@fontsource/dm-sans/latin-600.css";
 import Header from "@/components/header";
-import { DM_Sans, Lora } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 import { Toaster } from "sonner";
 
-const lora = Lora({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  style: ["normal", "italic"],
-  variable: "--font-serif",
-});
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-sans",
-});
-
 export const metadata = {
-  title: "InterviewBuddy",
-  description: "",
+  title: "InterviewBuddy — AI-Powered Mock Interview Platform",
+  description:
+    "Book 1:1 mock interviews with senior engineers, collaborate in a live code pad, practice solo 24/7 with AI, and get structured Gemini feedback.",
 };
 
 export default function RootLayout({ children }) {
@@ -33,7 +28,7 @@ export default function RootLayout({ children }) {
     >
       <html lang="en" suppressHydrationWarning>
         <head />
-        <body className={`${lora.variable} ${dmSans.variable} font-sans`}>
+        <body className="font-sans">
           <ThemeProvider
             attribute="class"
             defaultTheme="dark"

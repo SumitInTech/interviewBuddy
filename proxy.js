@@ -7,35 +7,41 @@ const isProtectedRoute = createRouteMatcher([
   "/explore(.*)",
   "/dashboard(.*)",
   "/onboarding(.*)",
+  "/practice(.*)",
 ]);
 
 // Trusted external webhooks — skip Arcjet entirely
 const isWebhookRoute = createRouteMatcher(["/api/webhooks/stream(.*)"]);
 
-const aj = arcjet({
-  key: process.env.ARCJET_KEY,
-  rules: [
-    shield({ mode: "LIVE" }),
-    detectBot({
-      mode: "LIVE",
-      allow: ["CATEGORY:SEARCH_ENGINE", "CATEGORY:PREVIEW"],
-    }),
-  ],
-});
+const aj = process.env.ARCJET_KEY
+  ? arcjet({
+      key: process.env.ARCJET_KEY,
+      rules: [
+        shield({ mode: "LIVE" }),
+        detectBot({
+          mode: "LIVE",
+          allow: ["CATEGORY:SEARCH_ENGINE", "CATEGORY:PREVIEW"],
+        }),
+      ],
+    })
+  : null;
 
 export default clerkMiddleware(async (auth, req) => {
-  // Skip Arcjet for trusted webhook routes
-  if (!isWebhookRoute(req)) {
-    const decision = await aj.protect(req);
-    if (decision.isDenied()) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Skip Arcjet for trusted webhook routes or when offline/unconfigured
+  if (aj && !isWebhookRoute(req)) {
+    try {
+      const decision = await aj.protect(req);
+      if (decision.isDenied()) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    } catch (err) {
+      console.warn("Arcjet protection skipped:", err?.message || err);
     }
   }
 
-  const { userId } = await auth();
+  const { userId, redirectToSignIn } = await auth();
 
   if (!userId && isProtectedRoute(req)) {
-    const { redirectToSignIn } = await auth();
     return redirectToSignIn();
   }
 
