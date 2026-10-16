@@ -26,10 +26,11 @@ export default function OnboardingPage() {
   });
 
   useEffect(() => {
-    if (data && !loading) {
-      window.location.href = role === "INTERVIEWER" ? "/dashboard" : "/explore";
+    if (data && loading === false) {
+      router.replace(role === "INTERVIEWER" ? "/dashboard" : "/explore");
+      router.refresh();
     }
-  }, [data, router, role]);
+  }, [data, loading, router, role]);
 
   const toggleCategory = (val) => {
     setForm((prev) => ({
@@ -226,7 +227,7 @@ export default function OnboardingPage() {
                 ? "Setting up your account…"
                 : role === "INTERVIEWER"
                 ? "Create interviewer profile →"
-                : "Go to dashboard →"}
+                : "Explore interviewers →"}
             </Button>
           </div>
         )}

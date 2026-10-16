@@ -2,6 +2,7 @@
 
 import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
 
 export const completeOnboarding = async (data) => {
   const user = await currentUser();
@@ -22,10 +23,17 @@ export const completeOnboarding = async (data) => {
     }
   }
 
+  const email = user.emailAddresses?.[0]?.emailAddress ?? "";
+  const name =
+    [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+    user.username ||
+    email.split("@")[0] ||
+    "User";
+
   try {
-    await db.user.update({
+    await db.user.upsert({
       where: { clerkUserId: user.id },
-      data: {
+      update: {
         role,
         ...(role === "INTERVIEWER" && {
           title,
@@ -35,7 +43,29 @@ export const completeOnboarding = async (data) => {
           categories,
         }),
       },
+      create: {
+        clerkUserId: user.id,
+        email,
+        name,
+        imageUrl: user.imageUrl,
+        role,
+        credits: role === "INTERVIEWEE" ? 1 : 0,
+        currentPlan: "free",
+        creditsLastAllocatedAt: new Date(),
+        ...(role === "INTERVIEWER" && {
+          title,
+          company,
+          yearsExp,
+          bio,
+          categories,
+        }),
+      },
     });
+
+    revalidatePath("/");
+    revalidatePath("/onboarding");
+    revalidatePath("/dashboard");
+    revalidatePath("/explore");
 
     return { success: true };
   } catch (error) {

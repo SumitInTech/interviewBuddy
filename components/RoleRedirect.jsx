@@ -9,24 +9,25 @@ const INTERVIEWEE_ONLY = ["/dashboard"];
 export default function RoleRedirect({ role }) {
   const pathname = usePathname();
   const router = useRouter();
-  const hasRedirected = useRef(false);
+  const lastRedirectKey = useRef("");
 
   useEffect(() => {
-    if (hasRedirected.current) return;
+    const key = `${role}:${pathname}`;
+    if (lastRedirectKey.current === key) return;
 
     if (role === "UNASSIGNED" && pathname !== "/onboarding") {
-      hasRedirected.current = true;
+      lastRedirectKey.current = key;
       router.replace("/onboarding");
       return;
     }
 
     if (role === "INTERVIEWER" && pathname.startsWith("/onboarding")) {
-      hasRedirected.current = true;
+      lastRedirectKey.current = key;
       router.replace("/dashboard");
       return;
     }
     if (role === "INTERVIEWEE" && pathname.startsWith("/onboarding")) {
-      hasRedirected.current = true;
+      lastRedirectKey.current = key;
       router.replace("/explore");
       return;
     }
@@ -34,7 +35,7 @@ export default function RoleRedirect({ role }) {
       role === "INTERVIEWER" &&
       INTERVIEWER_ONLY.some((p) => pathname.startsWith(p))
     ) {
-      hasRedirected.current = true;
+      lastRedirectKey.current = key;
       router.replace("/dashboard");
       return;
     }
@@ -42,7 +43,7 @@ export default function RoleRedirect({ role }) {
       role === "INTERVIEWEE" &&
       INTERVIEWEE_ONLY.some((p) => pathname.startsWith(p))
     ) {
-      hasRedirected.current = true;
+      lastRedirectKey.current = key;
       router.replace("/appointments");
       return;
     }
