@@ -10,7 +10,7 @@ import { WithdrawalRequestEmail } from "@/emails/WithdrawalRequestEmail";
 import { render } from "@react-email/render";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-const ADMIN_EMAIL = "piyushagarwalvo@gmail.com";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "piyushagarwalvo@gmail.com";
 
 const withdrawalLimiter = createRateLimiter({
   refillRate: 1,
@@ -20,44 +20,96 @@ const withdrawalLimiter = createRateLimiter({
 
 // ─── AVAILABILITY ─────────────────────────────────────────────────────────────
 
-export const setAvailability = async ({ startTime, endTime }) => {
+export const setAvailability = async (payload) => {
   const user = await currentUser();
   if (!user) throw new Error("Unauthorized");
 
   const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
   if (!dbUser || dbUser.role !== "INTERVIEWER") throw new Error("Forbidden");
 
-  if (!startTime || !endTime) throw new Error("Start and end time required");
-  if (new Date(startTime) >= new Date(endTime))
-    throw new Error("Start time must be before end time");
+  const windows = Array.isArray(payload?.windows)
+    ? payload.windows
+    : payload?.startTime && payload?.endTime
+    ? [{ startTime: payload.startTime, endTime: payload.endTime }]
+    : [];
+
+  if (windows.length === 0) {
+    throw new Error("Please select at least one date and time window.");
+  }
+
+  for (const w of windows) {
+    const start = new Date(w.startTime);
+    const end = new Date(w.endTime);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw new Error("Invalid start or end time.");
+    }
+    if (end - start < 45 * 60 * 1000) {
+      throw new Error(
+        "Each availability window must be at least 45 minutes long."
+      );
+    }
+  }
 
   try {
-    const existing = await db.availability.findFirst({
-      where: { interviewerId: dbUser.id, status: "AVAILABLE" },
+    await db.$transaction(async (tx) => {
+      for (const w of windows) {
+        const start = new Date(w.startTime);
+        const end = new Date(w.endTime);
+
+        const dayStart = new Date(start);
+        dayStart.setHours(0, 0, 0, 0);
+        const dayEnd = new Date(start);
+        dayEnd.setHours(23, 59, 59, 999);
+
+        await tx.availability.deleteMany({
+          where: {
+            interviewerId: dbUser.id,
+            status: "AVAILABLE",
+            startTime: { gte: dayStart, lte: dayEnd },
+          },
+        });
+
+        await tx.availability.create({
+          data: {
+            interviewerId: dbUser.id,
+            startTime: start,
+            endTime: end,
+            status: "AVAILABLE",
+          },
+        });
+      }
     });
 
-    if (existing) {
-      await db.availability.update({
-        where: { id: existing.id },
-        data: { startTime: new Date(startTime), endTime: new Date(endTime) },
-      });
-    } else {
-      await db.availability.create({
-        data: {
-          interviewerId: dbUser.id,
-          startTime: new Date(startTime),
-          endTime: new Date(endTime),
-          status: "AVAILABLE",
-        },
-      });
-    }
-
     revalidatePath("/dashboard");
-    return { success: true };
+    revalidatePath("/explore");
+    revalidatePath(`/interviewers/${dbUser.id}`);
+    return { success: true, count: windows.length };
   } catch (err) {
     console.error(err);
-    throw new Error("Failed to save availability");
+    throw new Error(err?.message || "Failed to save availability");
   }
+};
+
+export const deleteAvailability = async ({ availabilityId }) => {
+  const user = await currentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
+  if (!dbUser || dbUser.role !== "INTERVIEWER") throw new Error("Forbidden");
+
+  const existing = await db.availability.findUnique({
+    where: { id: availabilityId },
+  });
+  if (!existing || existing.interviewerId !== dbUser.id) {
+    throw new Error("Availability slot not found");
+  }
+
+  await db.availability.delete({ where: { id: availabilityId } });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/explore");
+  revalidatePath(`/interviewers/${dbUser.id}`);
+  return { success: true };
 };
 
 export const getAvailability = async () => {
@@ -67,9 +119,21 @@ export const getAvailability = async () => {
   const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
   if (!dbUser) throw new Error("User not found");
 
-  return db.availability.findFirst({
-    where: { interviewerId: dbUser.id, status: "AVAILABLE" },
+  const rows = await db.availability.findMany({
+    where: {
+      interviewerId: dbUser.id,
+      status: "AVAILABLE",
+      endTime: { gte: new Date() },
+    },
+    orderBy: { startTime: "asc" },
   });
+
+  return rows.map((r) => ({
+    id: r.id,
+    startTime: r.startTime.toISOString(),
+    endTime: r.endTime.toISOString(),
+    status: r.status,
+  }));
 };
 
 // ─── APPOINTMENTS ─────────────────────────────────────────────────────────────
@@ -201,6 +265,48 @@ export const requestWithdrawal = async ({
     console.error(err);
     throw new Error("Withdrawal request failed");
   }
+};
+
+export const updateInterviewerProfile = async ({
+  title,
+  company,
+  yearsExp,
+  bio,
+  categories,
+  creditRate,
+}) => {
+  const user = await currentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
+  if (!dbUser || dbUser.role !== "INTERVIEWER") throw new Error("Forbidden");
+
+  if (!title?.trim() || !company?.trim() || !yearsExp || !bio?.trim() || !categories?.length) {
+    throw new Error("Please complete all profile fields.");
+  }
+
+  const parsedRate = Number(creditRate);
+  if (!Number.isInteger(parsedRate) || parsedRate < 1 || parsedRate > 10) {
+    throw new Error("Credit rate must be between 1 and 10 credits.");
+  }
+
+  await db.user.update({
+    where: { id: dbUser.id },
+    data: {
+      title: title.trim(),
+      company: company.trim(),
+      yearsExp: Number(yearsExp),
+      bio: bio.trim(),
+      categories,
+      creditRate: parsedRate,
+    },
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/explore");
+  revalidatePath(`/interviewers/${dbUser.id}`);
+
+  return { success: true };
 };
 
 export const getWithdrawalHistory = async () => {

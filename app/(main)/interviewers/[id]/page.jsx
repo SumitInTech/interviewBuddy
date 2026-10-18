@@ -6,9 +6,14 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { GrayTitle } from "@/components/reusables";
 import SlotPicker from "./_components/SlotPicker";
-import { AboutSection, SpecialtiesSection, WhatToExpectSection } from "./_components/EnhancedBody";
+import {
+  AboutSection,
+  SpecialtiesSection,
+  WhatToExpectSection,
+  ReviewsSection,
+} from "./_components/EnhancedBody";
 import { StarsBackgroundDemo } from "@/components/demo-components-backgrounds-stars";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
@@ -20,7 +25,7 @@ export default async function InterviewerProfilePage({ params }) {
 
   const dbUser = await db.user.findUnique({
     where: { clerkUserId: user.id },
-    select: { role: true, credits: true },
+    select: { role: true, credits: true, currentPlan: true },
   });
 
   if (!dbUser) redirect("/");
@@ -83,6 +88,15 @@ export default async function InterviewerProfilePage({ params }) {
                 >
                   {interviewer.creditRate ?? 10} credits / session
                 </Badge>
+                {interviewer.avgRating && (
+                  <Badge
+                    variant="outline"
+                    className="border-amber-400/25 bg-amber-400/10 text-amber-300 text-xs px-3 py-1 gap-1"
+                  >
+                    <Star size={11} className="fill-amber-400 text-amber-400" />
+                    {interviewer.avgRating} ({interviewer.reviewCount})
+                  </Badge>
+                )}
                 {interviewer.availabilities?.[0] && (
                   <Badge
                     variant="outline"
@@ -104,6 +118,10 @@ export default async function InterviewerProfilePage({ params }) {
           <AboutSection bio={interviewer.bio} />
           <SpecialtiesSection categories={interviewer.categories} />
           <WhatToExpectSection />
+          <ReviewsSection
+            reviews={interviewer.reviews}
+            avgRating={interviewer.avgRating}
+          />
         </div>
 
         {/* ── RIGHT — sticky slot picker (desktop) ── */}
@@ -112,6 +130,7 @@ export default async function InterviewerProfilePage({ params }) {
             interviewer={interviewer}
             interviewerCredits={interviewer.creditRate ?? 10}
             userCredits={dbUser.credits}
+            userPlan={dbUser.currentPlan}
           />
         </div>
       </div>

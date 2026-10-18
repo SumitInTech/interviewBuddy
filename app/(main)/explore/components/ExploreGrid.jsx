@@ -77,20 +77,29 @@ export default function ExploreGrid({ interviewers }) {
 
       {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="text-stone-600 text-sm">
-            No interviewers match your filters.
+        <div className="py-20 text-center flex flex-col items-center gap-2">
+          <p className="text-stone-400 text-sm">
+            {interviewers.length === 0
+              ? "No other interviewers are registered yet."
+              : "No interviewers match your filters."}
           </p>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveCategory(null);
-              setSearch("");
-            }}
-            className="text-xs text-amber-400 mt-2 hover:text-amber-300 transition-colors"
-          >
-            Clear filters
-          </button>
+          {interviewers.length === 0 ? (
+            <p className="text-xs text-stone-600 max-w-md">
+              Invite an interviewer or switch roles in the top bar to test
+              hosting &amp; booking sessions.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveCategory(null);
+                setSearch("");
+              }}
+              className="text-xs text-amber-400 mt-1 hover:text-amber-300 transition-colors cursor-pointer"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

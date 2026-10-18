@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { CATEGORY_LABEL } from "@/lib/data";
-import { formatTime } from "@/lib/helpers";
+import { formatDate, formatTime } from "@/lib/helpers";
+import { Star } from "lucide-react";
 
 export default function InterviewerCard({ interviewer }) {
   const {
@@ -19,6 +20,8 @@ export default function InterviewerCard({ interviewer }) {
     categories,
     creditRate,
     availabilities,
+    avgRating,
+    reviewCount,
   } = interviewer;
   const availability = availabilities?.[0];
 
@@ -48,14 +51,25 @@ export default function InterviewerCard({ interviewer }) {
             </div>
           </div>
 
-          {yearsExp && (
-            <Badge
-              variant="outline"
-              className="shrink-0 border-white/10 text-stone-500 text-xs"
-            >
-              {yearsExp}+ yrs
-            </Badge>
-          )}
+          <div className="flex items-center gap-1.5 shrink-0">
+            {avgRating && (
+              <Badge
+                variant="outline"
+                className="border-amber-400/25 bg-amber-400/10 text-amber-300 text-xs gap-1"
+              >
+                <Star size={11} className="fill-amber-400 text-amber-400" />
+                {avgRating} ({reviewCount})
+              </Badge>
+            )}
+            {yearsExp && (
+              <Badge
+                variant="outline"
+                className="shrink-0 border-white/10 text-stone-500 text-xs"
+              >
+                {yearsExp}+ yrs
+              </Badge>
+            )}
+          </div>
         </div>
 
         {/* Bio */}
@@ -96,12 +110,18 @@ export default function InterviewerCard({ interviewer }) {
               </span>
             </p>
             {availability ? (
-              <p className="text-xs text-stone-600">
-                🟢 {formatTime(availability.startTime)} –{" "}
+              <p className="text-xs text-stone-400">
+                🟢 {formatDate(availability.startTime)} ·{" "}
+                {formatTime(availability.startTime)} –{" "}
                 {formatTime(availability.endTime)}
+                {availabilities.length > 1 && (
+                  <span className="text-amber-400/80 ml-1">
+                    (+{availabilities.length - 1} more)
+                  </span>
+                )}
               </p>
             ) : (
-              <p className="text-xs text-stone-700">No availability set</p>
+              <p className="text-xs text-stone-600">No open dates yet</p>
             )}
           </div>
 
