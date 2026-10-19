@@ -2,6 +2,7 @@ import { currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getIntervieweeAppointments } from "@/actions/appointments";
+import { getCurrentUser } from "@/actions/user";
 import { AppointmentCard } from "@/components/AppointmentCard";
 import PageHeader from "@/components/reusables";
 import { Button } from "@/components/ui/button";
@@ -11,7 +12,11 @@ export default async function MyAppointmentsPage() {
   const user = await currentUser();
   if (!user) redirect("/");
 
-  const appointments = await getIntervieweeAppointments();
+  const [appointments, dbUser] = await Promise.all([
+    getIntervieweeAppointments(),
+    getCurrentUser(),
+  ]);
+  const userPlan = dbUser?.currentPlan ?? "free";
   const now = new Date();
   const scheduled = appointments.filter(
     (a) => a.status === "SCHEDULED" && new Date(a.startTime) > now
@@ -62,7 +67,12 @@ export default async function MyAppointmentsPage() {
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {scheduled.map((b) => (
-                <AppointmentCard key={b.id} booking={b} mode="interviewee" />
+                <AppointmentCard
+                  key={b.id}
+                  booking={b}
+                  mode="interviewee"
+                  userPlan={userPlan}
+                />
               ))}
             </div>
           </div>
@@ -84,6 +94,7 @@ export default async function MyAppointmentsPage() {
                   booking={b}
                   mode="interviewee"
                   isPast={true}
+                  userPlan={userPlan}
                 />
               ))}
             </div>

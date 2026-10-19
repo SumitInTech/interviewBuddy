@@ -4,7 +4,7 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { GrayTitle } from "@/components/reusables";
 import { ClipboardList } from "lucide-react";
 
-export default function AppointmentsSection({ appointments }) {
+export default function AppointmentsSection({ appointments, userPlan = "free" }) {
   const now = new Date();
   const scheduled = appointments.filter(
     (a) => a.status === "SCHEDULED" && new Date(a.startTime) > now
@@ -43,7 +43,12 @@ export default function AppointmentsSection({ appointments }) {
               </p>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {scheduled.map((b) => (
-                  <AppointmentCard key={b.id} booking={b} mode="interviewer" />
+                  <AppointmentCard
+                    key={b.id}
+                    booking={b}
+                    mode="interviewer"
+                    userPlan={userPlan}
+                  />
                 ))}
               </div>
             </div>
@@ -61,6 +66,7 @@ export default function AppointmentsSection({ appointments }) {
                     booking={b}
                     mode="interviewer"
                     isPast
+                    userPlan={userPlan}
                   />
                 ))}
               </div>

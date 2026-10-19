@@ -6,9 +6,8 @@ import { StreamClient } from "@stream-io/node-sdk";
 import { revalidatePath } from "next/cache";
 import { request } from "@arcjet/next";
 import { createRateLimiter, checkRateLimit } from "@/lib/arcjet";
+import { Resend } from "resend";
 
-// 5 booking attempts per hour — generous enough for real users,
-// tight enough to block automated abuse
 const bookingLimiter = createRateLimiter({
   refillRate: 2,
   interval: "1h",
@@ -30,18 +29,80 @@ export const getInterviewerProfile = async (interviewerId) => {
         categories: true,
         creditRate: true,
         availabilities: {
-          where: { status: "AVAILABLE" },
-          select: { startTime: true, endTime: true },
-          take: 1,
+          where: {
+            status: "AVAILABLE",
+            endTime: { gte: new Date() },
+          },
+          select: { id: true, startTime: true, endTime: true },
+          orderBy: { startTime: "asc" },
         },
         bookingsAsInterviewer: {
-          where: { status: "SCHEDULED" },
-          select: { startTime: true, endTime: true },
+          where: {
+            OR: [
+              { status: "SCHEDULED" },
+              { feedback: { sessionRating: { not: null } } },
+            ],
+          },
+          select: {
+            id: true,
+            status: true,
+            startTime: true,
+            endTime: true,
+            interviewee: { select: { name: true, imageUrl: true } },
+            feedback: {
+              select: {
+                sessionRating: true,
+                sessionComment: true,
+                createdAt: true,
+              },
+            },
+          },
+          orderBy: { startTime: "desc" },
         },
       },
     });
 
-    return interviewer ?? null;
+    if (!interviewer) return null;
+
+    const scheduledBookings = interviewer.bookingsAsInterviewer
+      .filter((b) => b.status === "SCHEDULED")
+      .map((b) => ({ startTime: b.startTime, endTime: b.endTime }));
+
+    const reviews = interviewer.bookingsAsInterviewer
+      .filter((b) => b.feedback?.sessionRating != null)
+      .map((b) => ({
+        id: b.id,
+        rating: b.feedback.sessionRating,
+        comment: b.feedback.sessionComment,
+        reviewerName: b.interviewee?.name ?? "Candidate",
+        reviewerImage: b.interviewee?.imageUrl ?? null,
+        createdAt: b.feedback.createdAt.toISOString(),
+      }));
+
+    const avgRating =
+      reviews.length > 0
+        ? Number(
+            (
+              reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+            ).toFixed(1)
+          )
+        : null;
+
+    return {
+      ...interviewer,
+      availabilities: interviewer.availabilities.map((a) => ({
+        id: a.id,
+        startTime: a.startTime.toISOString(),
+        endTime: a.endTime.toISOString(),
+      })),
+      bookingsAsInterviewer: scheduledBookings.map((b) => ({
+        startTime: b.startTime.toISOString(),
+        endTime: b.endTime.toISOString(),
+      })),
+      reviews,
+      avgRating,
+      reviewCount: reviews.length,
+    };
   } catch (err) {
     console.error("getInterviewerProfile error:", err);
     throw new Error("Failed to fetch interviewer profile");
@@ -52,11 +113,9 @@ export const bookSlot = async ({ interviewerId, startTime, endTime }) => {
   const user = await currentUser();
   if (!user) throw new Error("Unauthorized");
 
-  // ── Arcjet rate limit ──────────────────────────────────────────────────────
   const req = await request();
   const rateLimitError = await checkRateLimit(bookingLimiter, req, user.id);
   if (rateLimitError) throw new Error(rateLimitError);
-  // ──────────────────────────────────────────────────────────────────────────
 
   const [dbUser, interviewer] = await Promise.all([
     db.user.findUnique({ where: { clerkUserId: user.id } }),
@@ -68,12 +127,11 @@ export const bookSlot = async ({ interviewerId, startTime, endTime }) => {
   if (!interviewer || interviewer.role !== "INTERVIEWER")
     throw new Error("Interviewer not found");
 
-  const credits = interviewer.creditRate ?? 10;
+  const credits = interviewer.creditRate ?? 1;
 
   if (dbUser.credits < credits)
     throw new Error("Insufficient credits. Please upgrade your plan.");
 
-  // Check slot isn't already taken
   const conflict = await db.booking.findFirst({
     where: {
       interviewerId,
@@ -85,7 +143,6 @@ export const bookSlot = async ({ interviewerId, startTime, endTime }) => {
   if (conflict)
     throw new Error("This slot was just booked. Please pick another.");
 
-  // ── Create Stream call ─────────────────────────────────────────────────────
   let streamCallId;
   try {
     const streamClient = new StreamClient(
@@ -123,13 +180,8 @@ export const bookSlot = async ({ interviewerId, startTime, endTime }) => {
         ],
         settings_override: {
           recording: { mode: "available", quality: "1080p" },
-          screensharing: {
-            enabled: true,
-            // target_resolution: { width: 1920, height: 1080 },
-          },
-          transcription: {
-            mode: "auto-on", // starts when first user joins, stops when all leave
-          },
+          screensharing: { enabled: true },
+          transcription: { mode: "auto-on" },
         },
       },
     });
@@ -173,7 +225,23 @@ export const bookSlot = async ({ interviewerId, startTime, endTime }) => {
       return newBooking;
     });
 
+    // Non-blocking confirmation email
+    if (process.env.RESEND_API_KEY && dbUser.email) {
+      try {
+        const resend = new Resend(process.env.RESEND_API_KEY);
+        await resend.emails.send({
+          from: "InterviewBuddy <onboarding@resend.dev>",
+          to: dbUser.email,
+          subject: `Session Confirmed with ${interviewer.name}`,
+          html: `<p>Hi ${dbUser.name ?? "there"},</p><p>Your mock interview with <strong>${interviewer.name}</strong> is confirmed for <strong>${new Date(startTime).toUTCString()}</strong>.</p><p>Join link: ${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/call/${streamCallId}</p>`,
+        });
+      } catch (emailErr) {
+        console.warn("Booking email skipped:", emailErr?.message || emailErr);
+      }
+    }
+
     revalidatePath(`/interviewers/${interviewerId}`);
+    revalidatePath("/appointments");
     revalidatePath("/dashboard");
 
     return { success: true, bookingId: booking.id, streamCallId };
@@ -181,4 +249,164 @@ export const bookSlot = async ({ interviewerId, startTime, endTime }) => {
     console.error("bookSlot transaction failed:", err);
     throw new Error("Booking failed. Please try again.");
   }
+};
+
+export const cancelBooking = async ({ bookingId }) => {
+  const user = await currentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
+  if (!dbUser) throw new Error("User not found");
+
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+  });
+  if (!booking) throw new Error("Booking not found");
+
+  const isParticipant =
+    booking.intervieweeId === dbUser.id || booking.interviewerId === dbUser.id;
+  if (!isParticipant) throw new Error("Forbidden");
+
+  if (booking.status !== "SCHEDULED") {
+    throw new Error("Only scheduled sessions can be cancelled.");
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { status: "CANCELLED" },
+    });
+
+    await tx.user.update({
+      where: { id: booking.intervieweeId },
+      data: { credits: { increment: booking.creditsCharged } },
+    });
+
+    await tx.user.update({
+      where: { id: booking.interviewerId },
+      data: { creditBalance: { decrement: booking.creditsCharged } },
+    });
+
+    await tx.creditTransaction.create({
+      data: {
+        userId: booking.intervieweeId,
+        amount: booking.creditsCharged,
+        type: "ADMIN_ADJUSTMENT",
+        bookingId: booking.id,
+      },
+    });
+  });
+
+  revalidatePath("/appointments");
+  revalidatePath("/dashboard");
+  revalidatePath("/explore");
+  revalidatePath(`/interviewers/${booking.interviewerId}`);
+
+  return { success: true };
+};
+
+export const rescheduleBooking = async ({ bookingId, startTime, endTime }) => {
+  const user = await currentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
+  if (!dbUser) throw new Error("User not found");
+
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+  });
+  if (!booking) throw new Error("Booking not found");
+  if (booking.intervieweeId !== dbUser.id) throw new Error("Forbidden");
+  if (booking.status !== "SCHEDULED") {
+    throw new Error("Only scheduled sessions can be rescheduled.");
+  }
+
+  const conflict = await db.booking.findFirst({
+    where: {
+      id: { not: booking.id },
+      interviewerId: booking.interviewerId,
+      status: "SCHEDULED",
+      startTime: { lt: new Date(endTime) },
+      endTime: { gt: new Date(startTime) },
+    },
+  });
+  if (conflict) {
+    throw new Error("That slot was just booked. Please pick another.");
+  }
+
+  await db.booking.update({
+    where: { id: booking.id },
+    data: {
+      startTime: new Date(startTime),
+      endTime: new Date(endTime),
+    },
+  });
+
+  revalidatePath("/appointments");
+  revalidatePath("/dashboard");
+  revalidatePath(`/interviewers/${booking.interviewerId}`);
+
+  return { success: true };
+};
+
+export const submitSessionReview = async ({
+  bookingId,
+  sessionRating,
+  sessionComment,
+}) => {
+  const user = await currentUser();
+  if (!user) throw new Error("Unauthorized");
+
+  const rating = Number(sessionRating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Please select a rating between 1 and 5 stars.");
+  }
+
+  const dbUser = await db.user.findUnique({ where: { clerkUserId: user.id } });
+  if (!dbUser) throw new Error("User not found");
+
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    include: { feedback: true },
+  });
+  if (!booking) throw new Error("Booking not found");
+  if (booking.intervieweeId !== dbUser.id) throw new Error("Forbidden");
+
+  if (booking.feedback) {
+    await db.feedback.update({
+      where: { bookingId: booking.id },
+      data: {
+        sessionRating: rating,
+        sessionComment: sessionComment?.trim() || null,
+      },
+    });
+  } else {
+    await db.$transaction([
+      db.feedback.create({
+        data: {
+          bookingId: booking.id,
+          summary: "Candidate submitted a verified post-session review.",
+          technical: "Evaluated live during the mock interview session.",
+          communication: "Evaluated live during the mock interview session.",
+          problemSolving: "Evaluated live during the mock interview session.",
+          recommendation: "Session completed and rated by the candidate.",
+          strengths: ["Completed live mock interview"],
+          improvements: ["Continue practicing consistently"],
+          overallRating: rating >= 4 ? "GOOD" : "AVERAGE",
+          sessionRating: rating,
+          sessionComment: sessionComment?.trim() || null,
+        },
+      }),
+      db.booking.update({
+        where: { id: booking.id },
+        data: { status: "COMPLETED" },
+      }),
+    ]);
+  }
+
+  revalidatePath("/appointments");
+  revalidatePath("/explore");
+  revalidatePath(`/interviewers/${booking.interviewerId}`);
+
+  return { success: true };
 };
