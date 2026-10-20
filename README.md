@@ -2,11 +2,6 @@
 
 A full-stack interview marketplace where engineers can book mock sessions with experienced interviewers, get AI-generated questions, and receive instant feedback.
 
-
----
-
-
-
 ---
 
 ## Features
@@ -78,7 +73,7 @@ ARCJET_KEY=...
 RESEND_API_KEY=...
 
 # Admin
-ADMIN_PASSWORD=your-secret-admin-password
+ADMIN_PAYOUT_PASSWORD=your-secret-admin-password
 
 # App
 NEXT_PUBLIC_APP_URL=http://localhost:3000
@@ -99,7 +94,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Project Structure
 
-```
+```text
 app/
   (auth)/              # Clerk auth pages (sign-in, sign-up)
   (main)/              # Main app routes

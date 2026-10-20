@@ -1,29 +1,23 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { motion } from "motion/react";
-import { Badge } from "@/components/ui/badge";
-import { AI_TAGS, SLOTS } from "@/lib/data";
+import { SLOTS } from "@/lib/data";
+import { SectionLabel, SectionHeading } from "@/components/reusables";
 import {
-  SectionLabel,
-  SectionHeading,
-} from "@/components/reusables";
-import {
-  Bot,
-  Wallet,
-  Video,
-  MessageSquare,
-  Shield,
+  ArrowRight,
   BarChart3,
+  Bot,
   CalendarCheck,
-  Sparkles,
+  Code2,
+  MessageSquare,
   Mic,
   Monitor,
-  Circle,
-  CheckCircle2,
+  Star,
+  Video,
+  Wallet,
   Zap,
-  ArrowRight,
-  Play,
 } from "lucide-react";
 
 const container = {
@@ -32,90 +26,91 @@ const container = {
 };
 
 const item = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+  hidden: { opacity: 0, y: 18 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
 };
 
-function AiQuestionGeneratorCard() {
-  const [activeTag, setActiveTag] = useState(0);
+const PRACTICE_TRACKS = [
+  {
+    label: "Frontend",
+    prompt: "How do you diagnose and eliminate unnecessary React re-renders in a large table?",
+    score: "92/100",
+  },
+  {
+    label: "System Design",
+    prompt: "Design a real-time collaborative interview pad with low-latency conflict resolution.",
+    score: "89/100",
+  },
+  {
+    label: "DSA",
+    prompt: "Find the kth largest element in an unsorted stream using O(k) memory.",
+    score: "94/100",
+  },
+  {
+    label: "Behavioral",
+    prompt: "Tell me about a high-stakes production outage you resolved and what changed after.",
+    score: "90/100",
+  },
+];
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveTag((prev) => (prev + 1) % AI_TAGS.length);
-    }, 2200);
-    return () => clearInterval(interval);
-  }, []);
+function AiPracticeCard() {
+  const [selected, setSelected] = useState(0);
+  const current = PRACTICE_TRACKS[selected];
 
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 md:p-8 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <Bot size={20} className="text-amber-400/80" />
-        </span>
+        <div className="flex items-center justify-between mb-5">
+          <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center">
+            <Bot size={19} className="text-amber-400" />
+          </span>
+          <Link
+            href="/practice"
+            className="text-xs text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"
+          >
+            Try AI Studio <ArrowRight size={12} />
+          </Link>
+        </div>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
-          AI Question Generator
+          24/7 AI Practice &amp; Live Co-Pilot
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Interviewers get a live AI co-pilot generating role-specific questions
-          on demand — system design, behavioural, DSA — all tailored to the
-          candidate&apos;s level.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Practice solo anytime with instant Gemini scoring and model answers, or
+          use the AI question generator live during 1:1 sessions.
         </p>
 
-        {/* Animated typing mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] p-4 overflow-hidden">
-          <div className="flex items-center gap-2 mb-3">
-            <Sparkles size={12} className="text-amber-400/60" />
-            <span className="text-[10px] text-stone-600 uppercase tracking-wider font-medium">
-              Live Generation
-            </span>
-          </div>
-          <div className="space-y-2">
-            {AI_TAGS.map((tag, i) => (
-              <motion.div
-                key={tag.label}
-                initial={{ opacity: 0.3, x: -6 }}
-                animate={{
-                  opacity: i === activeTag ? 1 : 0.35,
-                  x: 0,
-                  scale: i === activeTag ? 1.02 : 1,
-                }}
-                transition={{ duration: 0.4 }}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all duration-300 ${
-                  i === activeTag
-                    ? "bg-amber-400/[0.08] border border-amber-400/20"
-                    : "border border-transparent"
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-4 flex flex-col gap-3 mt-auto">
+          <div className="flex flex-wrap gap-1.5">
+            {PRACTICE_TRACKS.map((t, idx) => (
+              <button
+                key={t.label}
+                type="button"
+                onClick={() => setSelected(idx)}
+                className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                  selected === idx
+                    ? "border-amber-400/40 bg-amber-400/12 text-amber-300"
+                    : "border-white/8 text-stone-500 hover:text-stone-300"
                 }`}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    i === activeTag ? "bg-amber-400" : "bg-stone-700"
-                  }`}
-                />
-                <span
-                  className={`text-xs font-medium ${
-                    i === activeTag ? "text-amber-300" : "text-stone-600"
-                  }`}
-                >
-                  {tag.label}
-                </span>
-                {i === activeTag && (
-                  <motion.span
-                    initial={{ width: 0 }}
-                    animate={{ width: "auto" }}
-                    className="ml-auto"
-                  >
-                    <Zap size={10} className="text-amber-400" />
-                  </motion.span>
-                )}
-              </motion.div>
+                {t.label}
+              </button>
             ))}
+          </div>
+
+          <p className="text-xs text-stone-300 leading-relaxed min-h-9">
+            &ldquo;{current.prompt}&rdquo;
+          </p>
+
+          <div className="flex items-center justify-between pt-2 border-t border-white/6 text-[11px]">
+            <span className="text-stone-500 inline-flex items-center gap-1">
+              <Zap size={11} className="text-amber-400" />
+              Instant rubric feedback
+            </span>
+            <span className="font-mono text-emerald-400">{current.score}</span>
           </div>
         </div>
       </div>
@@ -127,138 +122,129 @@ function CreditSystemCard() {
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 md:p-8 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <Wallet size={20} className="text-amber-400/80" />
+        <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center mb-5">
+          <Wallet size={19} className="text-amber-400" />
         </span>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
-          Credit System
+          Credits, Refunds &amp; Payouts
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Subscribe for monthly credits. Book sessions. Interviewers earn and
-          withdraw any time.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Every booking, cancellation refund, and interviewer payout is tracked in
+          a transparent credit ledger.
         </p>
 
-        {/* Balance card mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] p-5">
-          <div className="flex justify-between items-start mb-4">
-            <div>
-              <p className="text-[10px] text-stone-600 uppercase tracking-wider mb-1">
-                Balance
-              </p>
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-serif text-3xl leading-none bg-linear-to-br from-amber-300 to-amber-500 bg-clip-text text-transparent">
-                  28
-                </span>
-                <span className="text-[10px] text-stone-600">credits</span>
-              </div>
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-4 flex flex-col gap-2.5 mt-auto">
+          {[
+            { label: "Starter Plan Upgrade", amount: "+5 cr", cls: "text-emerald-400" },
+            { label: "Mock Session Booked", amount: "−1 cr", cls: "text-amber-400" },
+            { label: "Cancelled Slot Refund", amount: "+1 cr", cls: "text-blue-400" },
+          ].map((row) => (
+            <div
+              key={row.label}
+              className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-[#16161b] border border-white/4"
+            >
+              <span className="text-stone-300">{row.label}</span>
+              <span className={`font-mono font-medium ${row.cls}`}>
+                {row.amount}
+              </span>
             </div>
-            <span className="text-[10px] px-2 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 font-medium">
-              +10 this month
-            </span>
-          </div>
-          <div className="h-px bg-white/[0.04] mb-3" />
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Circle size={6} className="text-amber-400 fill-amber-400" />
-              <span className="text-[10px] text-stone-600">1 credit = 1 session</span>
-            </div>
-            <ArrowRight size={10} className="text-stone-700" />
-          </div>
+          ))}
         </div>
       </div>
     </motion.div>
   );
 }
 
-function VideoCallsCard() {
-  const [recording, setRecording] = useState(false);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setRecording((prev) => !prev);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
+function VideoAndCodeCard() {
+  const [mode, setMode] = useState("code");
 
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <Video size={20} className="text-amber-400/80" />
-        </span>
+        <div className="flex items-center justify-between mb-5">
+          <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center">
+            <Video size={19} className="text-amber-400" />
+          </span>
+          <div className="flex rounded-lg border border-white/10 p-0.5 bg-[#111115]">
+            {[
+              ["code", "Code Pad"],
+              ["video", "Video"],
+            ].map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setMode(k)}
+                className={`text-[10px] px-2 py-1 rounded-md cursor-pointer ${
+                  mode === k
+                    ? "bg-amber-400/15 text-amber-300"
+                    : "text-stone-500"
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
-          HD Video Calls
+          HD Video &amp; Live Code Pad
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Powered by Stream. Screen sharing, recording, and instant playback
-          links — all built in.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Stream 1080p calls with screen sharing, cloud recording, and a synced
+          multi-language code editor built right into the call room.
         </p>
 
-        {/* Video call mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] overflow-hidden">
-          <div className="h-28 bg-[#0d0d10] flex items-center justify-center relative">
-            <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] to-transparent" />
-            <div className="relative flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center">
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-4 mt-auto">
+          {mode === "code" ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between text-[10px] text-stone-500">
+                <span className="inline-flex items-center gap-1 text-amber-300">
+                  <Code2 size={11} /> TypeScript
+                </span>
+                <span className="text-emerald-400">● Live synced</span>
+              </div>
+              <pre className="text-[11px] font-mono text-stone-300 leading-relaxed overflow-hidden">
+                {`function maxProfit(prices) {\n  let min = Infinity, best = 0;\n  for (const p of prices) ...`}
+              </pre>
+            </div>
+          ) : (
+            <div className="flex items-center justify-center gap-3 py-3">
+              <div className="w-9 h-9 rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center">
                 <Mic size={14} className="text-amber-400" />
               </div>
-              <div className="w-14 h-14 rounded-full bg-amber-400/15 border-2 border-amber-400/30 flex items-center justify-center">
-                <Monitor size={18} className="text-amber-400" />
+              <div className="w-12 h-12 rounded-full bg-amber-400/15 border border-amber-400/30 flex items-center justify-center">
+                <Monitor size={17} className="text-amber-400" />
               </div>
-              <div className="w-10 h-10 rounded-full bg-red-500/15 border border-red-500/25 flex items-center justify-center">
-                <span className="w-3 h-3 rounded-full bg-red-500" />
-              </div>
-            </div>
-          </div>
-          <div className="px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                {recording && (
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                )}
-                <span
-                  className={`relative inline-flex rounded-full h-2 w-2 ${
-                    recording ? "bg-red-500" : "bg-green-500"
-                  }`}
-                />
-              </span>
-              <span className="text-[10px] text-stone-600">
-                {recording ? "Recording..." : "HD • 1080p"}
+              <span className="text-[11px] text-stone-400">
+                Recording · 1080p
               </span>
             </div>
-            <span className="text-[10px] text-stone-700">32:14</span>
-          </div>
+          )}
         </div>
       </div>
     </motion.div>
   );
 }
 
+const CHAT_MESSAGES = [
+  { from: "you", text: "Shared the system diagram in chat." },
+  { from: "them", text: "Got it — let's jump into the Code Pad." },
+  { from: "you", text: "Ready whenever you are!" },
+];
+
 function PersistentChatCard() {
   const [visibleMsg, setVisibleMsg] = useState(0);
-  const messages = [
-    { from: "you", text: "Hey! Ready for the session?" },
-    { from: "them", text: "Yes, let me share my screen." },
-    { from: "you", text: "Great, I'll start the timer." },
-  ];
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setVisibleMsg((prev) => (prev + 1) % messages.length);
+      setVisibleMsg((prev) => (prev + 1) % CHAT_MESSAGES.length);
     }, 2400);
     return () => clearInterval(interval);
   }, []);
@@ -266,47 +252,39 @@ function PersistentChatCard() {
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <MessageSquare size={20} className="text-amber-400/80" />
+        <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center mb-5">
+          <MessageSquare size={19} className="text-amber-400" />
         </span>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
-          Persistent Chat
+          Persistent Session Chat
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Message your interviewer before and after the call. Share resources,
-          prep notes, and follow-ups in one thread.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Message before and after the interview. Share prep links, notes, and
+          follow-up questions in one thread.
         </p>
 
-        {/* Chat mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] p-4 space-y-2.5">
-          {messages.map((msg, i) => (
-            <motion.div
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-3.5 space-y-2 mt-auto">
+          {CHAT_MESSAGES.map((msg, i) => (
+            <div
               key={i}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{
-                opacity: i <= visibleMsg ? 1 : 0,
-                y: i <= visibleMsg ? 0 : 6,
-              }}
-              transition={{ duration: 0.3 }}
-              className={`flex ${msg.from === "you" ? "justify-end" : "justify-start"}`}
+              className={`flex transition-opacity duration-300 ${
+                i <= visibleMsg ? "opacity-100" : "opacity-30"
+              } ${msg.from === "you" ? "justify-end" : "justify-start"}`}
             >
               <div
-                className={`max-w-[80%] px-3 py-2 rounded-xl text-[11px] ${
+                className={`max-w-[85%] px-3 py-1.5 rounded-xl text-[11px] ${
                   msg.from === "you"
-                    ? "bg-amber-400/10 border border-amber-400/15 text-amber-200/80"
-                    : "bg-white/[0.03] border border-white/[0.06] text-stone-400"
+                    ? "bg-amber-400/10 border border-amber-400/20 text-amber-200"
+                    : "bg-white/4 border border-white/8 text-stone-300"
                 }`}
               >
                 {msg.text}
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -314,119 +292,86 @@ function PersistentChatCard() {
   );
 }
 
-function SecurityCard() {
+function VerifiedReviewsCard() {
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <Shield size={20} className="text-amber-400/80" />
+        <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center mb-5">
+          <Star size={19} className="text-amber-400" />
         </span>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
-          Security by Arcjet
+          Verified Reviews &amp; Role Switch
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Bot protection, rate limiting, and abuse prevention baked into every
-          API route.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Switch seamlessly between Candidate and Interviewer modes anytime, with
+          verified post-session star ratings on every profile.
         </p>
 
-        {/* Security status mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] p-4 space-y-2.5">
-          {[
-            { label: "Rate Limiting", status: "Active", ok: true },
-            { label: "Bot Detection", status: "Active", ok: true },
-            { label: "Abuse Prevention", status: "Active", ok: true },
-          ].map((item, i) => (
-            <motion.div
-              key={item.label}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 + i * 0.15 }}
-              className="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.015]"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle2 size={12} className="text-green-400" />
-                <span className="text-[11px] text-stone-400">{item.label}</span>
-              </div>
-              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-green-500/10 text-green-400 font-medium">
-                {item.status}
-              </span>
-            </motion.div>
-          ))}
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-4 flex flex-col gap-2.5 mt-auto">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star
+                  key={n}
+                  size={12}
+                  className="fill-amber-400 text-amber-400"
+                />
+              ))}
+            </div>
+            <span className="text-[11px] font-mono text-amber-300">
+              4.9 / 5.0
+            </span>
+          </div>
+          <p className="text-[11px] text-stone-400 italic leading-relaxed">
+            &ldquo;Spot-on L5 system design pacing and actionable notes.&rdquo;
+          </p>
         </div>
       </div>
     </motion.div>
   );
 }
 
+const FEEDBACK_BARS = [
+  { label: "Technical", score: 92 },
+  { label: "Communication", score: 85 },
+  { label: "Problem Solving", score: 78 },
+  { label: "Code Quality", score: 88 },
+];
+
 function AiFeedbackCard() {
-  const [activeBar, setActiveBar] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveBar((prev) => (prev + 1) % 5);
-    }, 1800);
-    return () => clearInterval(interval);
-  }, []);
-
-  const bars = [
-    { label: "Technical", w: "w-full", score: 92 },
-    { label: "Communication", w: "w-[85%]", score: 85 },
-    { label: "Problem Solving", w: "w-[78%]", score: 78 },
-    { label: "Code Quality", w: "w-[88%]", score: 88 },
-    { label: "Confidence", w: "w-[70%]", score: 70 },
-  ];
-
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 md:p-8 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <BarChart3 size={20} className="text-amber-400/80" />
+        <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center mb-5">
+          <BarChart3 size={19} className="text-amber-400" />
         </span>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
           AI Feedback Reports
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Post-interview analysis by Gemini with actionable insights.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Automatic call transcription feeds Gemini post-session analysis with
+          strengths, gaps, and hire signal.
         </p>
 
-        {/* Score bars mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] p-4 space-y-3">
-          {bars.map((bar, i) => (
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-4 space-y-2.5 mt-auto">
+          {FEEDBACK_BARS.map((bar) => (
             <div key={bar.label} className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-stone-600">{bar.label}</span>
-                <span
-                  className={`text-[10px] font-mono font-medium ${
-                    i === activeBar ? "text-amber-400" : "text-stone-600"
-                  }`}
-                >
-                  {bar.score}/100
-                </span>
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-stone-400">{bar.label}</span>
+                <span className="font-mono text-amber-300">{bar.score}/100</span>
               </div>
-              <div className="h-1.5 rounded-full bg-white/[0.04] overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: bar.w.replace("w-", "").replace("%", "") + "%" }}
-                  transition={{ duration: 0.8, delay: 0.2 + i * 0.1 }}
-                  className={`h-full rounded-full ${
-                    i === activeBar
-                      ? "bg-linear-to-r from-amber-400 to-amber-500"
-                      : "bg-white/[0.08]"
-                  }`}
+              <div className="h-1.5 rounded-full bg-white/5 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-linear-to-r from-amber-400 to-amber-500"
+                  style={{ width: `${bar.score}%` }}
                 />
               </div>
             </div>
@@ -438,50 +383,53 @@ function AiFeedbackCard() {
 }
 
 function SchedulingCard() {
+  const [picked, setPicked] = useState(0);
+
   return (
     <motion.div
       variants={item}
-      className="group relative bg-[#0a0a0c] border border-white/[0.06] rounded-2xl p-8 md:p-9 h-full overflow-hidden hover:border-amber-400/15 transition-colors duration-500"
+      className="group relative bg-[#0a0a0c] border border-white/8 rounded-2xl p-7 md:p-8 h-full overflow-hidden hover:border-amber-400/20 transition-colors duration-300"
     >
-      <div className="absolute top-0 inset-x-0 h-px bg-linear-to-r from-transparent via-amber-400/30 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-br from-amber-400/[0.03] via-transparent to-transparent pointer-events-none" />
-
       <div className="relative z-10 flex flex-col h-full">
-        <span className="w-11 h-11 rounded-xl bg-amber-400/[0.07] border border-amber-400/15 flex items-center justify-center mb-5">
-          <CalendarCheck size={20} className="text-amber-400/80" />
+        <span className="w-10 h-10 rounded-xl bg-amber-400/8 border border-amber-400/20 flex items-center justify-center mb-5">
+          <CalendarCheck size={19} className="text-amber-400" />
         </span>
 
         <h3 className="font-serif text-xl tracking-tight mb-2 text-stone-100">
-          Slot-based Scheduling
+          7-Day Appointment Dates &amp; Rescheduling
         </h3>
-        <p className="text-sm text-stone-500 leading-relaxed mb-6">
-          Interviewers set availability once. Interviewees pick from open slots
-          and confirm with one click — no back-and-forth needed.
+        <p className="text-sm text-stone-400 font-light leading-relaxed mb-5">
+          Interviewers open a daily window once. Candidates pick any open date
+          across the next 7 days—and can reschedule or cancel for a credit refund.
         </p>
 
-        {/* Slot grid mock */}
-        <div className="rounded-xl bg-[#111114] border border-white/[0.04] p-4">
+        <div className="rounded-xl bg-[#111115] border border-white/6 p-4 mt-auto">
           <div className="grid grid-cols-2 gap-2">
-            {SLOTS.map((slot, i) => (
-              <motion.div
-                key={slot.label}
-                initial={{ opacity: 0.5 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: i * 0.1 }}
-                className={`text-center text-[11px] px-2 py-2.5 rounded-lg border transition-all duration-300 ${
-                  slot.cls
-                }`}
-              >
-                {slot.label}
-              </motion.div>
-            ))}
+            {SLOTS.slice(0, 4).map((slot, i) => {
+              const active = picked === i;
+              return (
+                <button
+                  key={slot.label}
+                  type="button"
+                  onClick={() => setPicked(i)}
+                  className={`text-center text-[11px] px-2.5 py-2.5 rounded-lg border transition-all cursor-pointer ${
+                    active
+                      ? "border-amber-400/50 bg-amber-400/15 text-amber-200 font-medium"
+                      : "border-white/8 bg-[#16161b] text-stone-400 hover:border-white/20"
+                  }`}
+                >
+                  {slot.label.replace(" ✓", "")}
+                </button>
+              );
+            })}
           </div>
-          <div className="mt-3 flex items-center justify-center gap-1.5">
-            <Play size={8} className="text-amber-400/50" />
-            <span className="text-[9px] text-stone-700">
-              Pick a slot • One-click confirm
-            </span>
-          </div>
+          <p className="mt-3 text-center text-[11px] text-stone-400">
+            Selected:{" "}
+            <span className="text-amber-300 font-medium">
+              {SLOTS[picked]?.label.replace(" ✓", "")}
+            </span>{" "}
+            · 45-min video room
+          </p>
         </div>
       </div>
     </motion.div>
@@ -490,12 +438,12 @@ function SchedulingCard() {
 
 export default function FeaturesSection() {
   return (
-    <section className="relative z-10 py-28 max-w-5xl mx-auto px-6">
+    <section className="relative z-10 py-24 sm:py-28 max-w-5xl mx-auto px-6">
       <div className="text-center mb-16">
-        <SectionLabel>Features</SectionLabel>
+        <SectionLabel>Platform</SectionLabel>
         <SectionHeading
           gray="Everything you need,"
-          gold="nothing you don't"
+          gold="built for real prep"
         />
       </div>
 
@@ -506,26 +454,23 @@ export default function FeaturesSection() {
         viewport={{ once: true, margin: "-60px" }}
         className="grid grid-cols-12 gap-4"
       >
-        {/* Row 1 */}
         <div className="col-span-12 md:col-span-7">
-          <AiQuestionGeneratorCard />
+          <AiPracticeCard />
         </div>
         <div className="col-span-12 md:col-span-5">
           <CreditSystemCard />
         </div>
 
-        {/* Row 2 */}
         <div className="col-span-12 md:col-span-4">
-          <VideoCallsCard />
+          <VideoAndCodeCard />
         </div>
         <div className="col-span-12 md:col-span-4">
           <PersistentChatCard />
         </div>
         <div className="col-span-12 md:col-span-4">
-          <SecurityCard />
+          <VerifiedReviewsCard />
         </div>
 
-        {/* Row 3 */}
         <div className="col-span-12 md:col-span-6">
           <AiFeedbackCard />
         </div>

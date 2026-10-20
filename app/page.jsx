@@ -1,6 +1,6 @@
 import { CodeDemo } from "@/components/demo-components-animate-code";
 import { StarsBackgroundDemo } from "@/components/demo-components-backgrounds-stars";
-import { AVATARS, LOGOS, ROLES } from "@/lib/data";
+import { AVATARS, LOGOS } from "@/lib/data";
 import {
   GoldTitle,
   GrayTitle,
@@ -13,8 +13,12 @@ import Image from "next/image";
 import Link from "next/link";
 import PricingSection from "@/components/PricingSection";
 import FeaturesSection from "@/components/FeaturesSection";
+import RolesSection from "@/components/RolesSection";
+import { getCurrentUser } from "@/actions/user";
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const user = await getCurrentUser();
+
   return (
     <div className="bg-black overflow-x-hidden">
       {/* HERO */}
@@ -82,26 +86,17 @@ export default function LandingPage() {
 
         {/* RIGHT */}
         <div className="col-span-full lg:col-span-2 flex items-center justify-center lg:justify-start mt-12 lg:mt-0 lg:rotate-3">
-          {/* <Image
-            src="/hero.png"
-            alt="Hero illustration"
-            width={600}
-            height={400}
-            className="w-full max-w-md sm:max-w-lg lg:max-w-none h-auto"
-            priority
-          /> */}
-
           <CodeDemo duration={30000} writing />
         </div>
       </section>
 
       {/* LOGOS */}
-      <section className="relative z-10 border-y border-white/10 py-14">
-        <p className="text-center text-xs font-medium text-stone-600 tracking-widest uppercase mb-8">
-          Interviewees landed roles at
+      <section className="relative z-10 border-y border-white/10 py-12">
+        <p className="text-center text-xs font-medium text-stone-600 tracking-widest uppercase mb-8 px-4">
+          Prepared for interviews at top engineering teams
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-24 px-6">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-10 sm:gap-16 px-6">
           {LOGOS.map((l) => (
             <Image
               key={l.alt}
@@ -109,7 +104,7 @@ export default function LandingPage() {
               alt={l.alt}
               width={50}
               height={50}
-              className="h-6 w-auto opacity-60 grayscale"
+              className="h-5 sm:h-6 w-auto opacity-55 grayscale hover:opacity-90 transition-opacity"
             />
           ))}
         </div>
@@ -119,66 +114,27 @@ export default function LandingPage() {
       <FeaturesSection />
 
       {/* ROLES */}
-      <section className="relative z-10 pb-28 max-w-5xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <SectionLabel>Who it&apos;s for</SectionLabel>
-          <SectionHeading gray="Built for both sides" gold="of the table" />
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          {ROLES.map((role) => (
-            <div
-              key={role.label}
-              className="relative bg-[#0f0f11] border border-white/10 hover:border-amber-400/20 rounded-2xl p-12 h-full transition duration-300 overflow-hidden"
-            >
-              <div className="absolute bottom-0 right-0 w-48 h-48 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.05)_0%,transparent_70%)] pointer-events-none" />
-
-              <span className="inline-block text-xs font-semibold text-amber-400 tracking-widest uppercase border border-amber-400/20 bg-amber-400/10 rounded-full px-3 py-1.5 mb-5">
-                {role.label}
-              </span>
-
-              <h3 className="font-serif text-2xl tracking-tight mb-4">
-                {role.title}
-              </h3>
-
-              <p className="text-sm text-stone-400 leading-relaxed mb-8">
-                {role.desc}
-              </p>
-
-              <ul className="space-y-3">
-                {role.perks.map((p) => (
-                  <li key={p} className="flex gap-3 text-sm text-stone-400">
-                    <span className="mt-0.5 min-w-4 h-4 rounded-full bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-xs text-amber-400">
-                      ✓
-                    </span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
+      <RolesSection />
 
       {/* PRICING */}
-      <section className="relative z-10 pb-28 max-w-5xl mx-auto px-6">
-        <div className="text-center mb-16">
+      <section className="relative z-10 pb-24 sm:pb-28 max-w-5xl mx-auto px-6">
+        <div className="text-center mb-14">
           <SectionLabel>Pricing</SectionLabel>
           <SectionHeading
             gray="Simple, transparent"
             gold="credit-based plans"
           />
-          <p className="text-stone-400 mt-3 text-sm">
-            Each credit = one session. Unused credits roll over.
+          <p className="text-stone-400 mt-3 text-sm font-light">
+            One credit covers one 45-minute mock session. Unused credits carry forward.
           </p>
         </div>
 
-        <PricingSection />
+        <PricingSection userPlan={user?.currentPlan ?? null} />
       </section>
 
       {/* CTA */}
-      <section className="relative z-10 pb-28 max-w-5xl mx-auto px-6">
-        <div className="relative border border-amber-400/20 rounded-3xl px-3 sm:px-16 py-20 bg-linear-to-br from-amber-400/5 text-center overflow-hidden">
+      <section className="relative z-10 pb-24 max-w-5xl mx-auto px-6">
+        <div className="relative border border-amber-400/20 rounded-3xl px-6 sm:px-16 py-16 sm:py-20 bg-linear-to-br from-amber-400/5 to-transparent text-center overflow-hidden">
           <StarsBackgroundDemo />
 
           <h2 className="font-serif relative text-4xl md:text-5xl leading-tight tracking-tight mb-4">
@@ -187,19 +143,20 @@ export default function LandingPage() {
             <GoldTitle>starts here</GoldTitle>
           </h2>
 
-          <p className="relative text-stone-400 font-light text-sm mb-11">
-            Join thousands of engineers already levelling up on InterviewBuddy.
+          <p className="relative text-stone-400 font-light text-sm mb-10 max-w-md mx-auto">
+            Pick an expert interviewer, practice solo with AI, or open your own
+            mentoring slots today.
           </p>
 
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
+          <div className="flex flex-col sm:flex-row justify-center gap-3.5">
             <Link href="/onboarding" className="relative">
-              <Button variant="gold" size="hero">
+              <Button variant="gold" size="hero" className="cursor-pointer w-full sm:w-auto">
                 Get started
               </Button>
             </Link>
 
             <Link href="/explore" className="relative">
-              <Button variant="outline" size="hero">
+              <Button variant="outline" size="hero" className="cursor-pointer w-full sm:w-auto">
                 Browse Interviewers →
               </Button>
             </Link>
