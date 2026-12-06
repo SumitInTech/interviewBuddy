@@ -341,11 +341,16 @@ export function AppointmentCard({
         )}
 
         <div className="flex items-center gap-2 flex-wrap pt-1">
-          {!isPast && streamCallId && isUpcoming && (
-            <Button variant="gold" size="sm" className="gap-2" asChild>
+          {streamCallId && isUpcoming && (
+            <Button
+              variant={isPast ? "outline" : "gold"}
+              size="sm"
+              className="gap-2"
+              asChild
+            >
               <Link href={`/call/${streamCallId}`}>
                 <Video size={13} />
-                Join call
+                {isPast ? "Open call room" : "Join call"}
               </Link>
             </Button>
           )}

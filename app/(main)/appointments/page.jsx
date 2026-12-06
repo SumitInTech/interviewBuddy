@@ -8,6 +8,8 @@ import PageHeader from "@/components/reusables";
 import { Button } from "@/components/ui/button";
 import { CalendarDays } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function MyAppointmentsPage() {
   const user = await currentUser();
   if (!user) redirect("/");
@@ -17,7 +19,14 @@ export default async function MyAppointmentsPage() {
     getCurrentUser(),
   ]);
   const userPlan = dbUser?.currentPlan ?? "free";
+
   const now = new Date();
+  const liveNow = appointments.filter(
+    (a) =>
+      a.status === "SCHEDULED" &&
+      new Date(a.startTime) <= now &&
+      new Date(a.endTime) > now
+  );
   const scheduled = appointments.filter(
     (a) => a.status === "SCHEDULED" && new Date(a.startTime) > now
   );
@@ -27,16 +36,14 @@ export default async function MyAppointmentsPage() {
 
   return (
     <main className="min-h-screen bg-black">
-      {/* ── Page header ── */}
       <PageHeader
         label="My appointments"
         gray="Your interview"
         gold="sessions"
-        description="All your upcoming and past mock interviews in one place."
+        description="All your live, upcoming, and past mock interviews in one place."
       />
 
-      <div className="max-w-6xl mx-auto px-8 lg:px-0 py-8 flex flex-col gap-14">
-        {/* ── Empty state ── */}
+      <div className="max-w-6xl mx-auto px-6 sm:px-8 lg:px-0 py-8 flex flex-col gap-12">
         {appointments.length === 0 && (
           <div className="flex flex-col items-center justify-center py-28 gap-5 text-center">
             <span className="w-16 h-16 rounded-2xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-3xl">
@@ -56,7 +63,28 @@ export default async function MyAppointmentsPage() {
           </div>
         )}
 
-        {/* ── Upcoming ── */}
+        {liveNow.length > 0 && (
+          <div className="flex flex-col gap-5">
+            <div className="flex items-center gap-3">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <p className="text-xs font-semibold text-emerald-400 tracking-widest uppercase">
+                Live Now ({liveNow.length})
+              </p>
+              <div className="flex-1 h-px bg-emerald-500/20" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {liveNow.map((b) => (
+                <AppointmentCard
+                  key={b.id}
+                  booking={b}
+                  mode="interviewee"
+                  userPlan={userPlan}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
         {scheduled.length > 0 && (
           <div className="flex flex-col gap-5">
             <div className="flex items-center gap-4">
@@ -78,7 +106,6 @@ export default async function MyAppointmentsPage() {
           </div>
         )}
 
-        {/* ── Past ── */}
         {past.length > 0 && (
           <div className="flex flex-col gap-5">
             <div className="flex items-center gap-4">

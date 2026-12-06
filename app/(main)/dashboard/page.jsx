@@ -10,6 +10,8 @@ import {
 import DashboardTabs from "./components/DashboardTabs";
 import { getCurrentUser } from "@/actions/user";
 
+export const dynamic = "force-dynamic";
+
 export default async function InterviewerDashboardPage() {
   const user = await currentUser();
   if (!user) redirect("/");

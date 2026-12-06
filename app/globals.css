@@ -225,3 +225,38 @@
 .str-chat__date-separator-line {
   background: rgba(255, 255, 255, 0.05) !important;
 }
+
+/* Stream Video dark-and-gold overrides */
+.ib-stream-theme {
+  --str-video__primary-color: #fbbf24;
+  --str-video__secondary-color: #141418;
+  --str-video__base-background: #09090c;
+  --str-video__surface-background: #141418;
+  --str-video__text-color1: #fafafa;
+  --str-video__text-color2: #a8a29e;
+  --str-video__border-radius-md: 14px;
+}
+
+.ib-stream-theme .str-video__participant-view {
+  border-radius: 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #111116 !important;
+  overflow: hidden !important;
+}
+
+.ib-stream-theme .str-video__participant-details {
+  background: rgba(10, 10, 14, 0.78) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 10px !important;
+  padding: 4px 10px !important;
+}
+
+.ib-stream-theme .str-video__call-controls__button {
+  background: #16161c !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.ib-stream-theme .str-video__call-controls__button:hover {
+  border-color: rgba(251, 191, 36, 0.35) !important;
+}

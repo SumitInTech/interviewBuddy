@@ -19,7 +19,10 @@ const CATEGORY_PROMPTS = {
     "React Native, iOS/Android, performance, offline support, app lifecycle",
 };
 
-export const generateInterviewQuestions = async ({ category }) => {
+export const generateInterviewQuestions = async ({
+  category,
+  difficulty = "Mid-Level",
+}) => {
   const user = await currentUser();
   if (!user) throw new Error("Unauthorized");
 
@@ -29,12 +32,12 @@ export const generateInterviewQuestions = async ({ category }) => {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
-  const prompt = `You are an expert technical interviewer. Generate 6 interview questions for a ${category} role covering: ${CATEGORY_PROMPTS[category]}.
+  const prompt = `You are an expert technical interviewer. Generate 5 ${difficulty}-level interview questions for a ${category} role covering: ${CATEGORY_PROMPTS[category]}.
 
-For each question, provide a concise but complete answer (2-4 sentences) that an interviewer can use to evaluate responses.
+For each question, provide a concise evaluation rubric answer (2-3 sentences) that an interviewer can use to grade responses.
 
-Respond ONLY with a valid JSON array. No markdown, no backticks, no explanation. Example format:
-[{"question": "...", "answer": "..."}, {"question": "...", "answer": "..."}]`;
+Respond ONLY with a valid JSON array. No markdown, no backticks, no explanation. Format:
+[{"question": "...", "answer": "..."}]`;
 
   const result = await model.generateContent(prompt);
   const text = result.response.text().trim();
