@@ -238,10 +238,17 @@
 }
 
 .ib-stream-theme .str-video__participant-view {
-  border-radius: 16px !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  border-radius: 14px !important;
+  border: none !important;
   background: #111116 !important;
   overflow: hidden !important;
+}
+
+.ib-stream-theme .str-video__participant-view video {
+  object-fit: cover !important;
 }
 
 .ib-stream-theme .str-video__participant-details {

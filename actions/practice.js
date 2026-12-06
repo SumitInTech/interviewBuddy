@@ -4,18 +4,27 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { currentUser } from "@clerk/nextjs/server";
 
 const TRACK_CONTEXT = {
-  FRONTEND: "React, JavaScript internals, CSS architecture, browser rendering, web performance, accessibility",
-  BACKEND: "APIs, PostgreSQL/NoSQL databases, caching, authentication, concurrency, scalability",
-  FULLSTACK: "end-to-end architecture, API contracts, state management, database modeling, deployment",
+  FRONTEND:
+    "React, JavaScript internals, CSS architecture, browser rendering, web performance, accessibility",
+  BACKEND:
+    "APIs, PostgreSQL/NoSQL databases, caching, authentication, concurrency, scalability",
+  FULLSTACK:
+    "end-to-end architecture, API contracts, state management, database modeling, deployment",
   DSA: "data structures, algorithmic complexity, graph/tree/DP reasoning, edge cases",
-  SYSTEM_DESIGN: "distributed systems, load balancing, sharding, queues, CAP theorem, reliability",
-  BEHAVIORAL: "STAR method storytelling, ownership, conflict resolution, technical leadership",
-  DEVOPS: "CI/CD pipelines, Docker, Kubernetes, observability, incident response",
-  MOBILE: "React Native / iOS / Android performance, offline sync, memory and lifecycle",
+  SYSTEM_DESIGN:
+    "distributed systems, load balancing, sharding, queues, CAP theorem, reliability",
+  BEHAVIORAL:
+    "STAR method storytelling, ownership, conflict resolution, technical leadership",
+  DEVOPS:
+    "CI/CD pipelines, Docker, Kubernetes, observability, incident response",
+  MOBILE:
+    "React Native / iOS / Android performance, offline sync, memory and lifecycle",
 };
 
-function cleanJson(text) {
-  return text.trim().replace(/^```json|^```|```$/gm, "").trim();
+function parseJsonMatch(text, isArray) {
+  const cleaned = text.trim().replace(/^```json\s*|^```\s*|```$/gim, "").trim();
+  const match = cleaned.match(isArray ? /\[[\s\S]*\]/ : /\{[\s\S]*\}/);
+  return JSON.parse(match ? match[0] : cleaned);
 }
 
 export const startPracticeSession = async ({
@@ -23,23 +32,23 @@ export const startPracticeSession = async ({
   difficulty = "Mid-Level",
   targetRole = "",
 }) => {
-  const user = await currentUser();
-  if (!user) throw new Error("Please sign in to start a practice session.");
+  try {
+    const user = await currentUser();
+    if (!user) return { error: "Please sign in to start a practice session." };
 
-  if (!category || !TRACK_CONTEXT[category]) {
-    throw new Error("Please choose a valid interview category.");
-  }
+    if (!category || !TRACK_CONTEXT[category]) {
+      return { error: "Please choose a valid interview category." };
+    }
 
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured.");
-  }
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return { error: "GEMINI_API_KEY is not configured in environment variables." };
+    }
 
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
-  const prompt = `You are a senior technical interviewer conducting a ${difficulty} ${category} mock interview${
-    targetRole ? ` for a "${targetRole}" role` : ""
-  }.
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const prompt = `You are a senior technical interviewer conducting a ${difficulty} ${category} mock interview${
+      targetRole ? ` for a "${targetRole}" role` : ""
+    }.
 Focus areas: ${TRACK_CONTEXT[category]}.
 
 Generate 3 realistic, progressively deeper interview questions.
@@ -52,9 +61,22 @@ Respond ONLY with a valid JSON array (no markdown, no backticks):
   }
 ]`;
 
-  const result = await model.generateContent(prompt);
-  const questions = JSON.parse(cleanJson(result.response.text()));
-  return { questions };
+    let lastErr = null;
+    for (const modelName of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(prompt);
+        const questions = parseJsonMatch(result.response.text(), true);
+        return { questions };
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    return { error: lastErr?.message || "Failed to generate questions." };
+  } catch (err) {
+    return { error: err?.message || "Failed to start practice session." };
+  }
 };
 
 export const evaluatePracticeAnswer = async ({
@@ -63,21 +85,21 @@ export const evaluatePracticeAnswer = async ({
   question,
   answer,
 }) => {
-  const user = await currentUser();
-  if (!user) throw new Error("Unauthorized");
+  try {
+    const user = await currentUser();
+    if (!user) return { error: "Unauthorized" };
 
-  if (!answer || answer.trim().length < 15) {
-    throw new Error("Please write at least a brief answer before submitting.");
-  }
+    if (!answer || answer.trim().length < 15) {
+      return { error: "Please write at least a brief answer before submitting." };
+    }
 
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("GEMINI_API_KEY is not configured.");
-  }
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return { error: "GEMINI_API_KEY is not configured in environment variables." };
+    }
 
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
-  const prompt = `You are an expert ${category} interviewer evaluating a ${difficulty} candidate.
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const prompt = `You are an expert ${category} interviewer evaluating a ${difficulty} candidate.
 
 QUESTION: ${question}
 CANDIDATE ANSWER: ${answer}
@@ -92,7 +114,20 @@ Evaluate fairly and constructively. Respond ONLY with valid JSON (no markdown, n
   "modelAnswer": "A concise, high-bar sample answer (3-4 sentences)."
 }`;
 
-  const result = await model.generateContent(prompt);
-  const evaluation = JSON.parse(cleanJson(result.response.text()));
-  return { evaluation };
+    let lastErr = null;
+    for (const modelName of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(prompt);
+        const evaluation = parseJsonMatch(result.response.text(), false);
+        return { evaluation };
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    return { error: lastErr?.message || "Failed to evaluate answer." };
+  } catch (err) {
+    return { error: err?.message || "Failed to evaluate answer." };
+  }
 };

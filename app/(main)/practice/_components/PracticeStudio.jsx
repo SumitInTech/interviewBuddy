@@ -69,6 +69,10 @@ export default function PracticeStudio() {
         difficulty,
         targetRole,
       });
+      if (res?.error) {
+        toast.error(res.error);
+        return;
+      }
       setQuestions(res.questions || []);
       setCurrentIdx(0);
       setResults([]);
@@ -123,6 +127,10 @@ export default function PracticeStudio() {
         question: currentQ.question,
         answer,
       });
+      if (res?.error) {
+        toast.error(res.error);
+        return;
+      }
       setResults((prev) => [
         ...prev,
         { question: currentQ.question, answer, evaluation: res.evaluation },

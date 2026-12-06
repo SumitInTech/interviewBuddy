@@ -2,19 +2,29 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Loader2, Copy, Check, Eye, EyeOff } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  Loader2,
+  Send,
+  Sparkles,
+} from "lucide-react";
 import { CATEGORY_LABEL } from "@/lib/data";
 import { generateInterviewQuestions } from "@/actions/aiQuestions";
 import useFetch from "@/hooks/use-fetch";
 
 const DIFFICULTIES = ["Junior", "Mid-Level", "Senior"];
 
-export default function AIQuestionsPanel({ categories }) {
+export default function AIQuestionsPanel({ categories, onSendToChat }) {
   const [selectedCategory, setSelectedCategory] = useState(
     categories?.[0] ?? "FRONTEND"
   );
   const [difficulty, setDifficulty] = useState("Mid-Level");
   const [copiedIdx, setCopiedIdx] = useState(null);
+  const [sentIdx, setSentIdx] = useState(null);
   const [revealed, setRevealed] = useState({});
 
   const {
@@ -25,6 +35,7 @@ export default function AIQuestionsPanel({ categories }) {
   } = useFetch(generateInterviewQuestions);
 
   const questions = data?.questions ?? [];
+  const apiError = data?.error || error?.message || null;
 
   const handleCopy = async (text, idx) => {
     try {
@@ -33,6 +44,15 @@ export default function AIQuestionsPanel({ categories }) {
       setTimeout(() => setCopiedIdx(null), 1500);
     } catch {
       // ignore
+    }
+  };
+
+  const handleSend = async (text, idx) => {
+    if (!onSendToChat) return;
+    const ok = await onSendToChat(text);
+    if (ok) {
+      setSentIdx(idx);
+      setTimeout(() => setSentIdx(null), 1800);
     }
   };
 
@@ -45,25 +65,26 @@ export default function AIQuestionsPanel({ categories }) {
       {/* Category selector */}
       <div className="flex flex-col gap-2">
         <p className="text-[10px] uppercase tracking-widest text-stone-500 font-semibold">
-          Topic
+          Interview Topic
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {(categories?.length ? categories : ["FRONTEND", "BACKEND", "DSA"]).map(
-            (cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`text-xs px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
-                  selectedCategory === cat
-                    ? "border-amber-400/40 bg-amber-400/10 text-amber-300"
-                    : "border-white/10 text-stone-400 hover:border-white/20"
-                }`}
-              >
-                {CATEGORY_LABEL[cat] ?? cat}
-              </button>
-            )
-          )}
+          {(categories?.length
+            ? categories
+            : ["FRONTEND", "BACKEND", "DSA", "SYSTEM_DESIGN"]
+          ).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`text-xs px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
+                selectedCategory === cat
+                  ? "border-amber-400/40 bg-amber-400/10 text-amber-300"
+                  : "border-white/10 text-stone-400 hover:border-white/20"
+              }`}
+            >
+              {CATEGORY_LABEL[cat] ?? cat}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -97,18 +118,20 @@ export default function AIQuestionsPanel({ categories }) {
         {loading ? (
           <>
             <Loader2 size={13} className="animate-spin" />
-            Generating questions…
+            Preparing questions…
           </>
         ) : (
           <>
             <Sparkles size={13} />
-            Generate {difficulty} questions
+            Generate {difficulty} Questions
           </>
         )}
       </Button>
 
-      {error && (
-        <p className="text-xs text-red-400">{error?.message || error}</p>
+      {apiError && (
+        <div className="rounded-xl border border-red-500/25 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300 leading-relaxed">
+          {apiError}
+        </div>
       )}
 
       {/* Questions list */}
@@ -121,32 +144,56 @@ export default function AIQuestionsPanel({ categories }) {
                 key={i}
                 className="rounded-xl border border-white/8 bg-[#141418] p-4 flex flex-col gap-2.5"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs text-stone-100 font-medium leading-relaxed">
-                    {i + 1}. {q.question}
-                  </p>
+                <p className="text-xs text-stone-100 font-medium leading-relaxed">
+                  {i + 1}. {q.question}
+                </p>
+
+                <div className="flex items-center justify-between gap-2 pt-0.5">
                   <button
                     type="button"
-                    onClick={() => handleCopy(q.question, i)}
-                    title="Copy question"
-                    className="text-stone-500 hover:text-amber-300 p-1 shrink-0 cursor-pointer"
+                    onClick={() => toggleAnswer(i)}
+                    className="inline-flex items-center gap-1 text-[11px] text-amber-400/85 hover:text-amber-300 cursor-pointer"
                   >
-                    {copiedIdx === i ? (
-                      <Check size={12} className="text-emerald-400" />
-                    ) : (
-                      <Copy size={12} />
-                    )}
+                    {isOpen ? <EyeOff size={11} /> : <Eye size={11} />}
+                    {isOpen ? "Hide rubric" : "Show rubric"}
                   </button>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => toggleAnswer(i)}
-                  className="self-start inline-flex items-center gap-1 text-[11px] text-amber-400/80 hover:text-amber-300 cursor-pointer"
-                >
-                  {isOpen ? <EyeOff size={11} /> : <Eye size={11} />}
-                  {isOpen ? "Hide rubric" : "Show rubric"}
-                </button>
+                  <div className="flex items-center gap-1">
+                    {onSendToChat && (
+                      <button
+                        type="button"
+                        onClick={() => handleSend(q.question, i)}
+                        title="Send question to session chat"
+                        className="inline-flex items-center gap-1 text-[11px] text-stone-400 hover:text-amber-300 px-2 py-1 rounded-md hover:bg-white/5 cursor-pointer"
+                      >
+                        {sentIdx === i ? (
+                          <>
+                            <Check size={11} className="text-emerald-400" />
+                            <span className="text-emerald-400">Sent</span>
+                          </>
+                        ) : (
+                          <>
+                            <Send size={11} />
+                            <span>Ask in chat</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(q.question, i)}
+                      title="Copy question"
+                      className="text-stone-400 hover:text-amber-300 p-1 rounded-md hover:bg-white/5 cursor-pointer"
+                    >
+                      {copiedIdx === i ? (
+                        <Check size={12} className="text-emerald-400" />
+                      ) : (
+                        <Copy size={12} />
+                      )}
+                    </button>
+                  </div>
+                </div>
 
                 {isOpen && (
                   <p className="text-[11px] text-stone-400 font-light leading-relaxed border-t border-white/6 pt-2">
@@ -158,13 +205,13 @@ export default function AIQuestionsPanel({ categories }) {
           })}
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center gap-2 text-center py-8">
+        <div className="flex-1 flex flex-col items-center justify-center gap-2.5 text-center py-8">
           <span className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center">
-            <Sparkles size={16} className="text-amber-400" />
+            <HelpCircle size={17} className="text-amber-400" />
           </span>
-          <p className="text-xs text-stone-500 max-w-xs leading-relaxed">
-            Generate tailored interview prompts and grading rubrics live during
-            your session.
+          <p className="text-xs text-stone-400 max-w-xs leading-relaxed">
+            Pick a topic and level above to generate interview prompts with
+            grading rubrics—then send any question directly into chat.
           </p>
         </div>
       )}

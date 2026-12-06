@@ -19,30 +19,68 @@ const CATEGORY_PROMPTS = {
     "React Native, iOS/Android, performance, offline support, app lifecycle",
 };
 
+function parseQuestionsJson(rawText) {
+  const stripped = rawText.replace(/^```json\s*|^```\s*|```$/gim, "").trim();
+  const match = stripped.match(/\[[\s\S]*\]/);
+  const candidate = match ? match[0] : stripped;
+  const parsed = JSON.parse(candidate);
+  if (!Array.isArray(parsed)) {
+    throw new Error("Unexpected response shape from Gemini.");
+  }
+  return parsed;
+}
+
 export const generateInterviewQuestions = async ({
   category,
   difficulty = "Mid-Level",
 }) => {
-  const user = await currentUser();
-  if (!user) throw new Error("Unauthorized");
+  try {
+    const user = await currentUser();
+    if (!user) return { error: "Please sign in to generate questions." };
 
-  if (!category || !CATEGORY_PROMPTS[category])
-    throw new Error("Invalid category");
+    if (!category || !CATEGORY_PROMPTS[category]) {
+      return { error: "Please choose a valid interview topic." };
+    }
 
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return {
+        error:
+          "GEMINI_API_KEY is missing in your environment variables. Add it in Vercel Project Settings → Environment Variables and redeploy.",
+      };
+    }
 
-  const prompt = `You are an expert technical interviewer. Generate 5 ${difficulty}-level interview questions for a ${category} role covering: ${CATEGORY_PROMPTS[category]}.
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const prompt = `You are an experienced technical interviewer. Generate 5 ${difficulty}-level interview questions for a ${category} role covering: ${CATEGORY_PROMPTS[category]}.
 
-For each question, provide a concise evaluation rubric answer (2-3 sentences) that an interviewer can use to grade responses.
+For each question, provide a concise grading rubric answer (2-3 sentences) that an interviewer can use to evaluate responses.
 
 Respond ONLY with a valid JSON array. No markdown, no backticks, no explanation. Format:
 [{"question": "...", "answer": "..."}]`;
 
-  const result = await model.generateContent(prompt);
-  const text = result.response.text().trim();
-  const clean = text.replace(/^```json|^```|```$/gm, "").trim();
-  const questions = JSON.parse(clean);
+    let lastErr = null;
+    for (const modelName of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        const result = await model.generateContent(prompt);
+        const text = result.response.text();
+        const questions = parseQuestionsJson(text);
+        return { questions };
+      } catch (err) {
+        lastErr = err;
+      }
+    }
 
-  return { questions };
+    console.error("generateInterviewQuestions failed:", lastErr);
+    return {
+      error:
+        lastErr?.message ||
+        "Could not generate questions right now. Please verify GEMINI_API_KEY and try again.",
+    };
+  } catch (err) {
+    console.error("generateInterviewQuestions unexpected error:", err);
+    return {
+      error: err?.message || "Failed to generate interview questions.",
+    };
+  }
 };
