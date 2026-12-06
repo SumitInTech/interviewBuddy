@@ -1,6 +1,33 @@
 # InterviewBuddy — AI-Powered Mock Interview Platform
 
-A full-stack mock interview marketplace where engineers can book 1:1 sessions with experienced interviewers, code together live, practice solo with AI, and receive structured post-interview feedback.
+> Full-stack mock interview marketplace where engineers book 1:1 sessions with experienced interviewers, code together live, practice solo with AI, and receive structured feedback.
+
+**Live Demo:** [interview-buddy-virid.vercel.app](https://interview-buddy-virid.vercel.app/)  
+**Demo Video:** [Watch on YouTube](https://www.youtube.com/watch?v=OKFJ9rma03I)
+
+---
+
+## Screenshots
+
+### Explore & Book an Interviewer
+![Explore interviewers marketplace](screenshots/explore_page.png)
+![Interviewer profile and slot booking calendar](screenshots/explore_detail_page.png)
+
+### Live Video Call, Code Pad & Question Bank
+![Interviewer live call room with Question Bank](screenshots/interview_call.png)
+![Candidate live call room with real-time chat](screenshots/interview_call_2.png)
+![Candidate live call room with synced Code Pad](screenshots/interview-call-code-pad.png)
+
+### Solo AI Practice Studio
+![AI Practice Studio configuration](screenshots/AI_practice.png)
+
+### Candidate Appointments & Credits
+![Candidate appointments dashboard](screenshots/appointment.png)
+![Credits and plan switcher modal](screenshots/credit-and-plan.png)
+
+### Interviewer Dashboard & Earnings
+![Interviewer dashboard with live session banner](screenshots/interviewer-dashboard.png)
+![Interviewer earnings and withdrawal overview](screenshots/dashboard-earning.png)
 
 ---
 
