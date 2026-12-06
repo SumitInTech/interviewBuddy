@@ -155,7 +155,7 @@ export default function AIQuestionsPanel({ categories, onSendToChat }) {
                     className="inline-flex items-center gap-1 text-[11px] text-amber-400/85 hover:text-amber-300 cursor-pointer"
                   >
                     {isOpen ? <EyeOff size={11} /> : <Eye size={11} />}
-                    {isOpen ? "Hide rubric" : "Show rubric"}
+                    {isOpen ? "Hide answer" : "View answer"}
                   </button>
 
                   <div className="flex items-center gap-1">
@@ -210,8 +210,8 @@ export default function AIQuestionsPanel({ categories, onSendToChat }) {
             <HelpCircle size={17} className="text-amber-400" />
           </span>
           <p className="text-xs text-stone-400 max-w-xs leading-relaxed">
-            Pick a topic and level above to generate interview prompts with
-            grading rubrics—then send any question directly into chat.
+            Pick a topic and level above to generate interview questions with
+            expected answers—then send any question straight into chat.
           </p>
         </div>
       )}
